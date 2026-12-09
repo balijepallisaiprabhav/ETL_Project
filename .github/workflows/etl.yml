@@ -18,10 +18,16 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install ODBC Driver 18
+        run: choco install sqlserver-odbcdriver --version=18.5.1.1 -y
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+
+      - name: Check ODBC drivers
+        run: python -c "import pyodbc; print(pyodbc.drivers())"
 
       - name: Run ETL pipeline
         run: python run_etl.py
