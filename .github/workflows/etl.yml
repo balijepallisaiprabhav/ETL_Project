@@ -7,7 +7,7 @@ on:
 
 jobs:
   run-etl:
-    runs-on: windows-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -19,15 +19,11 @@ jobs:
           python-version: '3.11'
 
       - name: Install ODBC Driver 18
-        shell: powershell
         run: |
-          if (-not (Get-OdbcDriver -Name "ODBC Driver 18 for SQL Server" -ErrorAction SilentlyContinue)) {
-            Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/?linkid=2249004" -OutFile msodbcsql.msi
-            $p = Start-Process msiexec.exe -ArgumentList "/i msodbcsql.msi /quiet /norestart IACCEPTMSODBCSQLLICENSETERMS=YES" -Wait -PassThru
-            if ($p.ExitCode -notin @(0, 3010)) {
-              exit $p.ExitCode
-            }
-          }
+          curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o packages-microsoft-prod.deb
+          sudo dpkg -i packages-microsoft-prod.deb
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
 
       - name: Install dependencies
         run: |
@@ -35,7 +31,8 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Check ODBC drivers
-        run: python -c "import pyodbc; print(pyodbc.drivers()); assert 'ODBC Driver 18 for SQL Server' in pyodbc.drivers()"
+        run: |
+          python -c "import pyodbc; print(pyodbc.drivers()); assert 'ODBC Driver 18 for SQL Server' in pyodbc.drivers()"
 
       - name: Run ETL pipeline
         run: python run_etl.py
